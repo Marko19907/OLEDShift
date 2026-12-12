@@ -72,4 +72,3 @@ Follow the [Rust installation guide](https://rust-lang.github.io/rustup/installa
 ## Limitations
 
 * Only works on Windows
-* [Animations are not supported, windows are moved instantly (unsure if this is even possible)](https://github.com/Marko19907/OLEDShift/issues/8)
