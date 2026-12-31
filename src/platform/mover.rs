@@ -15,7 +15,7 @@ use std::{
 
 use lazy_static::lazy_static;
 use libloading::Library;
-use rand::Rng;
+use rand::RngExt;
 use windows::{
     core::BOOL,
     Win32::{
@@ -136,12 +136,14 @@ unsafe extern "system" fn enum_display_monitors_callback(
     _lprect: *mut RECT,
     lparam: LPARAM,
 ) -> BOOL {
-    let screen_sizes = &mut *(lparam.0 as *mut Vec<(i32, i32)>);
+    // SAFETY: get_smallest_screen_size passes this Vec for the duration of the enumeration.
+    let screen_sizes = unsafe { &mut *(lparam.0 as *mut Vec<(i32, i32)>) };
 
-    let mut monitor_info: MONITORINFOEXW = mem::zeroed();
+    let mut monitor_info = MONITORINFOEXW::default();
     monitor_info.monitorInfo.cbSize = mem::size_of::<MONITORINFOEXW>() as u32;
 
-    let _ = GetMonitorInfoW(_hmonitor, &mut monitor_info as *mut _ as *mut MONITORINFO);
+    // SAFETY: The callback receives a valid monitor handle and cbSize describes the output buffer.
+    let _ = unsafe { GetMonitorInfoW(_hmonitor, &mut monitor_info as *mut _ as *mut MONITORINFO) };
 
     let width = monitor_info.monitorInfo.rcMonitor.right - monitor_info.monitorInfo.rcMonitor.left;
     let height = monitor_info.monitorInfo.rcMonitor.bottom - monitor_info.monitorInfo.rcMonitor.top;
@@ -305,9 +307,9 @@ fn move_window(hwnd: HWND, animation_shifts: Option<&mut Vec<WindowShift>>) {
     let max_move_x = i32::min(max_x, screen_width - window_width);
     let max_move_y = i32::min(max_y, screen_height - window_height);
 
-    let mut rng = rand::thread_rng();
-    let random_x = wp.rcNormalPosition.left + rng.gen_range(0..(2 * max_move_x + 1)) - max_move_x;
-    let random_y = wp.rcNormalPosition.top + rng.gen_range(0..(2 * max_move_y + 1)) - max_move_y;
+    let mut rng = rand::rng();
+    let random_x = wp.rcNormalPosition.left + rng.random_range(0..(2 * max_move_x + 1)) - max_move_x;
+    let random_y = wp.rcNormalPosition.top + rng.random_range(0..(2 * max_move_y + 1)) - max_move_y;
 
     let random_x = i32::max(monitor_info.rcMonitor.left, i32::min(random_x, monitor_info.rcMonitor.right - window_width));
     let mut random_y = i32::max(monitor_info.rcMonitor.top, i32::min(random_y, monitor_info.rcMonitor.bottom - window_height));

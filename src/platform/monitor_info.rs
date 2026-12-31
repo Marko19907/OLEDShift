@@ -17,12 +17,12 @@ unsafe extern "system" fn enum_display_monitors_collect_callback(
     _lprect: *mut RECT,
     lparam: LPARAM
 ) -> BOOL {
-    let monitors_info = &mut *(lparam.0 as *mut Vec<MONITORINFOEXW>);
+    let monitors_info = unsafe { &mut *(lparam.0 as *mut Vec<MONITORINFOEXW>) };
 
-    let mut monitor_info: MONITORINFOEXW = mem::zeroed();
+    let mut monitor_info = MONITORINFOEXW::default();
     monitor_info.monitorInfo.cbSize = mem::size_of::<MONITORINFOEXW>() as u32;
 
-    if GetMonitorInfoW(hmonitor, &mut monitor_info as *mut _ as *mut MONITORINFO) == FALSE {
+    if unsafe { GetMonitorInfoW(hmonitor, &mut monitor_info as *mut _ as *mut MONITORINFO) } == FALSE {
         return TRUE;
     }
 

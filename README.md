@@ -56,7 +56,7 @@ If everything goes well, the executable will be located in the `target/release` 
 
 ## Prerequisites
 
-- Rust 1.70.0 or later
+- Rust 1.88.0 or later
 - Windows 11 SDK
 - MSVC toolchain
 
