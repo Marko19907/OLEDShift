@@ -3,6 +3,10 @@ name: Rust Cargo build
 on:
   push:
   workflow_call:
+    inputs:
+      include-debug-symbols:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 jobs:
@@ -10,7 +14,13 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        target: [x86_64-pc-windows-msvc, i686-pc-windows-msvc, aarch64-pc-windows-msvc]
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+          - arch: x86
+            target: i686-pc-windows-msvc
+          - arch: arm64
+            target: aarch64-pc-windows-msvc
 
     steps:
       - name: Checkout 📥
@@ -20,11 +30,16 @@ jobs:
         run: rustup target add ${{ matrix.target }}
 
       - name: Build 🛠
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: ${{ inputs.include-debug-symbols && '1' || '0' }}
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: Upload binaries 📤
         uses: actions/upload-artifact@v6
         with:
-          name: windows-${{ (matrix.target == 'x86_64-pc-windows-msvc' && 'x64') || (matrix.target == 'i686-pc-windows-msvc' && 'x86') || 'arm64' }}-binaries
+          name: windows-${{ matrix.arch }}-binaries
           retention-days: 90
-          path: target/${{ matrix.target }}/release/*.exe
+          path: |
+            target/${{ matrix.target }}/release/*.exe
+            ${{ inputs.include-debug-symbols && format('target/{0}/release/OLEDShift.pdb', matrix.target) || '' }}
+          if-no-files-found: error
